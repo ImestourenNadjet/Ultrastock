@@ -1,22 +1,30 @@
-import jwt from "jsonwebtoken";
-const authMiddleware = (req, res, next) => {
-  const token = req.headers.authorization?.split(" ")[1];
+import { UnauthenticatedError, UnauthorizedError } from "../errors/customErrors.js";
+import { verifyJWT } from "../utils/tokenUtils.js";
+
+export const authenticateUser = (req, res, next) => {
+  const { token } = req.cookies;
+
   if (!token) {
-    return res.status(401).json({ message: "No token" });
+    throw new UnauthenticatedError("authentication invalid");
   }
+
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.userId = decoded.id;
-    req.user = decoded;
+    const { userId, role } = verifyJWT(token);
+
+    req.user = { userId, role };
+
     next();
-  } catch (err) {
-    return res.status(401).json({ message: "Invalid token" });
+  } catch (error) {
+    throw new UnauthenticatedError("authentication invalid");
   }
 };
 
-export default authMiddleware;
+export const authorizePermissions = (...roles) => {
+  return (req, res, next) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      throw new UnauthorizedError("Unauthorized to access this route");
+    }
 
-
-
-
-
+    next();
+  };
+};

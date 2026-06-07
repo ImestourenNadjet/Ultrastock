@@ -37,48 +37,47 @@ export const register = async (req, res) => {
 
 // LOGIN
 export const login = async (req, res) => {
-  try {
-    const { email, password } = req.body;
-    console.log("EMAIL:", email);
-    console.log("PASSWORD:", password);
+  const { email, password } = req.body;
 
-    const user = await User.findOne({ email });
-    console.log("USER FOUND:", user);
-    if (!user) {
-      return res.status(400).json({ message: "Invalid credentials" });
-    }
+  const user = await User.findOne({ email });
 
-    const isMatch = await bcrypt.compare(password, user.password);
-    console.log("PASSWORD MATCH:", isMatch);
-    if (!isMatch) {
-      return res.status(400).json({ message: "Invalid credentials" });
-    }
-
-    const token = jwt.sign(
-      { id: user._id, email: user.email },
-      process.env.JWT_SECRET,
-      { expiresIn: "1d" }
-    );
-
-    console.log("TOKEN GENERATED:", token);
-    res.json({
-      token,
-      user: {
-        id: user._id,
-        email: user.email
-      }
-    });
-
-  } catch (err) {
-    console.log("❌ ERROR:", err);
-    res.status(500).json({ message: err.message });
+  if (!user) {
+    return res.status(400).json({ message: "Invalid credentials" });
   }
+
+  const isMatch = await bcrypt.compare(password, user.password);
+
+  if (!isMatch) {
+    return res.status(400).json({ message: "Invalid credentials" });
+  }
+
+  const token = jwt.sign(
+    { userId: user._id, role: user.role },
+    process.env.JWT_SECRET,
+    { expiresIn: "1d" }
+  );
+
+  res.cookie("token", token, {
+    httpOnly: true,
+    secure: false, // true en production HTTPS
+    sameSite: "lax",
+    maxAge: 24 * 60 * 60 * 1000,
+  });
+
+  res.json({
+    message: "Login successful",
+    user: {
+      id: user._id,
+      email: user.email,
+      role: user.role
+    }
+  });
 };
 
 // PROFILE
 export const profile = async (req, res) => {
   try {
-    const user = await User.findById(req.userId).select("-password");
+    const user = await User.findById(req.user.userId).select("-password");
 
     console.log("USER PROFILE:", user);
     res.json(user);
