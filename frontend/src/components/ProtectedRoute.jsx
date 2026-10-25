@@ -1,11 +1,16 @@
+import { useSelector } from "react-redux";
 import { Navigate } from "react-router-dom";
 
 export default function ProtectedRoute({ children }) {
-  const token = localStorage.getItem("token");
+  const { user, loading } = useSelector((state) => state.auth);
 
-  if (!token) {
-    return <Navigate to="/" />;
+  if (loading) return <p>Loading...</p>;
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
   }
 
   return children;
 }
+ 
+

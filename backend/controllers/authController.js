@@ -75,7 +75,7 @@ export const login = async (req, res) => {
 };
 
 // PROFILE
-export const profile = async (req, res) => {
+export const getCurrentUser = async (req, res) => {
   try {
     const user = await User.findById(req.user.userId).select("-password");
 
@@ -86,6 +86,5 @@ export const profile = async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 };
-
 
 
